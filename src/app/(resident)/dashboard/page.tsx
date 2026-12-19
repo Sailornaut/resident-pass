@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { requireAuthorizedContext } from "@/lib/auth";
-import { createServerSupabase } from "@/lib/db/client";
+import { createAdminSupabase, createServerSupabase } from "@/lib/db/client";
 import { authorizedUnitIds } from "@/lib/permissions";
 import { effectiveStatus } from "@/lib/parking-rules/status";
 import { PassCard } from "@/components/parking-pass/PassCard";
@@ -28,7 +28,12 @@ export default async function ResidentDashboard() {
     );
   }
 
+  // Count the whole household while keeping other residents' passes private.
+  const admin = createAdminSupabase();
+  const totals = () => admin.from("parking_passes").select("id", {head:true,count:"exact"})
+    .eq("community_id",residentMembership.community_id).eq("unit_id",residentMembership.unit_id!);
   const [
+    { count: liveTotal }, { count: issuedTotal },
     { data: community },
     { data: unit },
     { data: rules },
@@ -36,6 +41,8 @@ export default async function ResidentDashboard() {
     { data: allowanceGrants },
   ] =
     await Promise.all([
+      totals().in("status",["active","scheduled"]).gt("valid_until",new Date().toISOString()),
+      totals().gte("created_at",new Date(Date.now()-30*86400000).toISOString()),
       supabase
         .from("communities")
         .select("*")
@@ -78,7 +85,7 @@ export default async function ResidentDashboard() {
     .filter((p) => !livePasses.some((lp) => lp.id === p.id))
     .slice(0, 5);
 
-  const activeCount = livePasses.length;
+  const activeCount = liveTotal ?? livePasses.length;
   const remaining = r ? Math.max(0, r.max_active_passes - activeCount) : 0;
 
   return (
@@ -132,10 +139,10 @@ export default async function ResidentDashboard() {
             </div>
             <div>
               <p className="text-xs font-medium uppercase tracking-wide text-gray-500">
-                30-day allowance
+                Issued in 30 days
               </p>
               <p className="mt-1 text-2xl font-bold text-gray-900">
-                {r.monthly_limit + monthlyAllowanceBonus}
+                {issuedTotal ?? "—"} / {r.monthly_limit + monthlyAllowanceBonus}
               </p>
               {monthlyAllowanceBonus > 0 && (
                 <p className="text-xs font-medium text-brand-700">

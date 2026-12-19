@@ -1,11 +1,10 @@
 /**
  * Resolve which community an admin is operating on.
  *
- * MVP: admins typically manage one community, so we use the first
- * active admin membership. Post-MVP the portfolio view lets a
- * management-company admin switch communities explicitly.
+ * Recheck the selected site against active memberships on every request.
  */
 
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { createServerSupabase } from "@/lib/db/client";
 import type { AuthorizedContext } from "@/lib/permissions";
@@ -14,10 +13,12 @@ import type { Community } from "@/lib/db/types";
 export async function resolveAdminCommunity(
   ctx: AuthorizedContext
 ): Promise<Community> {
-  const adminMembership = ctx.memberships.find(
+  const selected = (await cookies()).get("rp-site")?.value;
+  const permitted = ctx.memberships.filter(
     (m) =>
       (m.role === "admin" || m.role === "platform_admin") && m.status === "active"
   );
+  const adminMembership = permitted.find(m => m.community_id === selected) ?? permitted[0];
   if (!adminMembership) redirect("/dashboard");
 
   const supabase = await createServerSupabase();

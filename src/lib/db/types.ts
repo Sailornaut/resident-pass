@@ -40,6 +40,8 @@ export interface ManagementCompany {
 export interface Community {
   id: string;
   management_company_id: string | null;
+  site_type: "community" | "venue";
+  is_test: boolean;
   name: string;
   slug: string;
   timezone: string;
@@ -132,7 +134,8 @@ export interface ParkingPass {
   id: string;
   public_code: string;
   community_id: string;
-  unit_id: string;
+  unit_id: string | null;
+  event_id?: string | null;
   requester_user_id: string;
   plate: string;
   plate_state: string;
@@ -192,7 +195,10 @@ export interface UpdateRulesInput {
 }
 
 export interface VerificationResult {
-  status: EffectivePassStatus | "not_found";
+  status: EffectivePassStatus | "not_found" | "unavailable";
+  event_name?: string;
+  lot?: string;
+  is_test?: boolean;
   community_name?: string;
   community_timezone?: string;
   plate?: string;

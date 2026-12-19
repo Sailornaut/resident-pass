@@ -43,10 +43,11 @@ function validationMessage(email: string, password: string): string | null {
 
 type AuthFormProps = {
   initialError?: string;
+  lookupFailed?: boolean;
   communities: Array<Pick<Community, "id" | "name">>;
 };
 
-export function AuthForm({ initialError, communities }: AuthFormProps) {
+export function AuthForm({ initialError, communities, lookupFailed }: AuthFormProps) {
   const [mode, setMode] = useState<"sign-in" | "request-account">("sign-in");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -213,7 +214,7 @@ export function AuthForm({ initialError, communities }: AuthFormProps) {
       </div>
 
       {mode === "request-account" ? (
-        <AccessRequestForm communities={communities} />
+        lookupFailed ? <div role="alert" className="text-sm text-red-800">We couldn’t load the community list. <button className="underline" onClick={() => window.location.reload()}>Retry</button></div> : <AccessRequestForm communities={communities} />
       ) : (
         <>
       <Button

@@ -9,9 +9,9 @@ export const PLATE_STATES = [
   "SK","OTHER",
 ] as const;
 
-export const createPassSchema = z
+const passFields = z
   .object({
-    unit_id: z.string().uuid("Select a valid unit"),
+    unit_id: z.guid("Select a valid unit"),
     plate: z
       .string()
       .trim()
@@ -26,7 +26,10 @@ export const createPassSchema = z
     note: z.string().trim().max(200).optional().or(z.literal("")),
     valid_from: z.string().datetime({ offset: true, message: "Invalid start date/time" }),
     valid_until: z.string().datetime({ offset: true, message: "Invalid end date/time" }),
-  })
+  });
+
+export const vehicleSchema = passFields.pick({ plate: true, plate_state: true });
+export const createPassSchema = passFields
   .refine((data) => new Date(data.valid_until) > new Date(data.valid_from), {
     message: "End time must be after start time",
     path: ["valid_until"],
@@ -35,7 +38,7 @@ export const createPassSchema = z
 export type CreatePassFormData = z.infer<typeof createPassSchema>;
 
 export const revokePassSchema = z.object({
-  pass_id: z.string().uuid(),
+  pass_id: z.guid(),
   reason: z.string().trim().max(300).optional().or(z.literal("")),
 });
 
@@ -55,15 +58,15 @@ export const createUnitSchema = z.object({
 export const addResidentSchema = z.object({
   email: z.string().trim().email("Enter a valid email address"),
   full_name: z.string().trim().max(80).optional().or(z.literal("")),
-  unit_id: z.string().uuid("Select a unit"),
-  request_id: z.string().uuid("Select a valid user request").optional().or(z.literal("")),
+  unit_id: z.guid("Select a unit"),
+  request_id: z.guid("Select a valid user request").optional().or(z.literal("")),
 });
 
 export const createAccessRequestSchema = z.object({
   full_name: z.string().trim().min(2, "Name is required").max(80),
   email: z.string().trim().email("Enter a valid email address").max(254),
   requested_unit_label: z.string().trim().min(3, "Unit address is required").max(120),
-  community_id: z.string().uuid("Select a community"),
+  community_id: z.guid("Select a community"),
 });
 
 export const grantPassAllowanceSchema = z.object({

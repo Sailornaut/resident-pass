@@ -7,7 +7,7 @@ export const metadata: Metadata = {
     template: "%s · ResidentPass",
   },
   description:
-    "Temporary guest parking passes for residential communities — request, print, and verify in seconds.",
+    "Issue, print and verify temporary parking passes for residential communities, venues and events.",
 };
 
 export default function RootLayout({
@@ -17,7 +17,7 @@ export default function RootLayout({
     <html lang="en">
       <body className="antialiased">
         {children}
-        <p className="no-print pointer-events-none fixed bottom-3 left-3 z-50 select-none text-xs font-medium text-slate-500/45">
+        <p className="no-print pointer-events-none py-3 text-center select-none text-xs font-medium text-slate-600">
           ResidentPass by TrafficScout
         </p>
       </body>

@@ -44,7 +44,7 @@ export default async function PassConfirmationPage({
     p,
     (rules as ParkingRuleSet | null)?.allow_resident_cancel ?? true
   );
-  const printable = status !== "revoked" && status !== "cancelled";
+  const printable = status === "active" || status === "not_yet_valid";
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">

@@ -21,8 +21,8 @@ export function AppShell({
 }) {
   return (
     <div className="min-h-screen">
-      <header className="border-b border-gray-200 bg-white">
-        <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3 sm:px-6">
+      <header className="no-print border-b border-gray-200 bg-white">
+        <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6">
           <div className="flex items-center gap-8">
             <Link href="/" className="flex items-center gap-2">
               <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-600 text-sm font-bold text-white">
@@ -32,7 +32,7 @@ export function AppShell({
                 {process.env.NEXT_PUBLIC_APP_NAME ?? "ResidentPass"}
               </span>
             </Link>
-            <nav className="hidden items-center gap-1 sm:flex">
+            <nav className="hidden items-center gap-1 xl:flex">
               {navItems.map((item) => (
                 <Link
                   key={item.href}
@@ -52,7 +52,7 @@ export function AppShell({
               </span>
             )}
             {userEmail && (
-              <span className="hidden text-sm text-gray-500 md:inline">{userEmail}</span>
+              <span className="hidden max-w-44 truncate text-sm text-gray-500 lg:inline">{userEmail}</span>
             )}
             <form action="/auth/sign-out" method="post">
               <button
@@ -65,7 +65,7 @@ export function AppShell({
           </div>
         </div>
         {/* Mobile nav */}
-        <nav className="flex gap-1 overflow-x-auto border-t border-gray-100 px-4 py-2 sm:hidden">
+        <nav className="flex gap-1 overflow-x-auto border-t border-gray-100 px-4 py-2 xl:hidden">
           {navItems.map((item) => (
             <Link
               key={item.href}

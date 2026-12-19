@@ -4,6 +4,8 @@
  * Server actions for resident pass workflows.
  */
 
+import { siteTime } from "@/lib/site-time";
+import { createServerSupabase } from "@/lib/db/client";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireAuthorizedContext } from "@/lib/auth";
@@ -19,16 +21,6 @@ export interface ActionState {
   values?: Record<string, string>;
 }
 
-/**
- * Normalize a datetime-local input value ("2026-08-27T14:00") to a full
- * ISO string with offset. Interpreted in the server's timezone for MVP;
- * pilot hardening converts using the community timezone client-side.
- */
-function toIso(value: FormDataEntryValue | null): string {
-  if (typeof value !== "string" || !value) return "";
-  const date = new Date(value);
-  return isNaN(date.getTime()) ? "" : date.toISOString();
-}
 
 export async function createPassAction(
   _prev: ActionState,
@@ -48,10 +40,15 @@ export async function createPassAction(
     valid_until: String(formData.get("valid_until") ?? ""),
   };
 
+  const membership = ctx.memberships.find(m => m.role === "resident" && m.unit_id === values.unit_id);
+  if (!membership) return {ok:false,errors:{_form:"Select an authorized unit."},values};
+  const db = await createServerSupabase();
+  const {data:site} = await db.from("communities").select("timezone").eq("id",membership.community_id).single();
+  if (!site) return {ok:false,errors:{_form:"Could not confirm the property time zone. Retry."},values};
   const parsed = createPassSchema.safeParse({
     ...values,
-    valid_from: toIso(values.valid_from),
-    valid_until: toIso(values.valid_until),
+    valid_from: siteTime(values.valid_from,site.timezone),
+    valid_until: siteTime(values.valid_until,site.timezone),
   });
 
   if (!parsed.success) {

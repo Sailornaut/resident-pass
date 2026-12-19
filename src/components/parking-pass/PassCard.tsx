@@ -23,10 +23,10 @@ export function PassCard({
           </span>
           <span className="text-xs font-medium text-gray-500">{pass.plate_state}</span>
         </div>
-        <p className="mt-0.5 truncate text-sm text-gray-500">
+        <p className="mt-0.5 text-sm text-gray-500">
           {formatValidityWindow(pass.valid_from, pass.valid_until, timezone)}
         </p>
-        <p className="mt-0.5 font-mono text-xs text-gray-400">{pass.public_code}</p>
+        <p className="mt-0.5 font-mono text-xs text-gray-600">{pass.public_code}</p>
       </div>
       <StatusChip status={status} />
     </div>

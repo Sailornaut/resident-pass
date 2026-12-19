@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireAuthorizedContext } from "@/lib/auth";
-import { createServerSupabase } from "@/lib/db/client";
+import { createAdminSupabase, createServerSupabase } from "@/lib/db/client";
 import { resolveAdminCommunity } from "@/server/services/admin-context";
 import { effectiveStatus } from "@/lib/parking-rules/status";
 import { formatDateTime } from "@/lib/format";
@@ -23,9 +23,9 @@ export default async function AdminPassDetailPage({
   const supabase = await createServerSupabase();
 
   // Scope to the admin's community — tenant isolation enforced server-side.
-  const { data: pass } = await supabase
+  const { data: pass } = await createAdminSupabase()
     .from("parking_passes")
-    .select("*, units(unit_label, address_label), users!parking_passes_requester_user_id_fkey(full_name, email)")
+    .select("*, units(unit_label, address_label), users!parking_passes_requester_user_id_fkey(full_name, email), parking_events(name,lot)")
     .eq("id", id)
     .eq("community_id", community.id)
     .maybeSingle();
@@ -34,6 +34,7 @@ export default async function AdminPassDetailPage({
 
   const p = pass as ParkingPass & {
     units: Pick<Unit, "unit_label" | "address_label">;
+    parking_events: {name:string;lot:string} | null;
     users: Pick<User, "full_name" | "email">;
   };
   const status = effectiveStatus(p);
@@ -68,10 +69,10 @@ export default async function AdminPassDetailPage({
         <CardHeader title="Pass details" />
         <CardBody className="grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-3">
           <Detail label="Plate" value={`${p.plate} (${p.plate_state})`} mono />
-          <Detail label="Unit" value={p.units?.unit_label ?? "—"} />
+          {p.parking_events ? <Detail label="Event" value={`${p.parking_events.name} · ${p.parking_events.lot}`} /> : <Detail label="Unit" value={p.units?.unit_label ?? "—"} />}
           <Detail
             label="Requested by"
-            value={p.users?.full_name ?? p.users?.email ?? "—"}
+            value={p.event_id ? "Event organizer" : p.users?.full_name ?? p.users?.email ?? "—"}
           />
           <Detail label="Valid from" value={formatDateTime(p.valid_from, community.timezone)} />
           <Detail label="Valid until" value={formatDateTime(p.valid_until, community.timezone)} />

@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { redirect } from "next/navigation";
+import { isPlatformAdmin } from "@/lib/permissions";
+import { resolveAdminCommunity } from "@/server/services/admin-context";
 import { AppShell } from "@/components/ui/AppShell";
 import { requireAuthorizedContext } from "@/lib/auth";
 import { createAdminSupabase } from "@/lib/db/client";
@@ -19,16 +20,14 @@ export default async function AdminLayout({
 }) {
   const ctx = await requireAuthorizedContext();
 
-  const adminMembership = ctx.memberships.find(
-    (m) => m.role === "admin" || m.role === "platform_admin"
-  );
-  if (!adminMembership) redirect("/dashboard");
+  const community = await resolveAdminCommunity(ctx);
 
+  const nav = community.site_type === "venue" ? NAV.slice(0,2) : NAV;
   const admin = createAdminSupabase();
   const { count: pendingRequestCount } = await admin
     .from("user_access_requests")
     .select("id", { count: "exact", head: true })
-    .eq("community_id", adminMembership.community_id)
+    .eq("community_id", community.id)
     .eq("status", "pending");
 
   const requestCount = pendingRequestCount ?? 0;
@@ -38,11 +37,11 @@ export default async function AdminLayout({
 
   return (
     <AppShell
-      navItems={NAV}
+      navItems={isPlatformAdmin(ctx) ? [{href:"/platform/communities",label:"All sites"}, ...nav] : nav}
       userEmail={ctx.profile?.email}
       roleLabel="Administrator"
       headerActions={
-        <Link
+        community.site_type === "community" && <Link
           href="/admin/user-requests"
           aria-label={bellLabel}
           title={bellLabel}
@@ -66,6 +65,7 @@ export default async function AdminLayout({
         </Link>
       }
     >
+      {isPlatformAdmin(ctx) && <p className="mb-4 text-sm font-semibold text-blue-800">Managing {community.name}</p>}
       {children}
     </AppShell>
   );

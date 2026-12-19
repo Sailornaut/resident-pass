@@ -8,6 +8,8 @@ const HOUR = 60 * 60 * 1000;
 const community: Community = {
   id: "comm-1",
   management_company_id: null,
+  site_type: "community",
+  is_test: false,
   name: "Oak Ridge",
   slug: "oak-ridge",
   timezone: "America/New_York",

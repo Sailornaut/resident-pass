@@ -22,13 +22,13 @@ const STATUS_UI: Record<
 > = {
   active: {
     label: "VALID",
-    bg: "bg-green-600",
+    bg: "bg-green-800",
     text: "text-white",
     detail: "This pass is currently valid.",
   },
   not_yet_valid: {
     label: "NOT YET VALID",
-    bg: "bg-blue-600",
+    bg: "bg-blue-800",
     text: "text-white",
     detail: "This pass exists but its validity window has not started.",
   },
@@ -40,19 +40,25 @@ const STATUS_UI: Record<
   },
   revoked: {
     label: "REVOKED",
-    bg: "bg-red-600",
+    bg: "bg-red-800",
     text: "text-white",
     detail: "This pass was revoked by the community and is no longer valid.",
   },
   cancelled: {
     label: "CANCELLED",
-    bg: "bg-amber-500",
+    bg: "bg-amber-800",
     text: "text-white",
     detail: "This pass was cancelled by the resident.",
   },
+  unavailable: {
+    label: "UNAVAILABLE",
+    bg: "bg-slate-800",
+    text: "text-white",
+    detail: "Unable to verify this pass. Retry before taking any enforcement action.",
+  },
   not_found: {
     label: "NOT FOUND",
-    bg: "bg-red-600",
+    bg: "bg-red-800",
     text: "text-white",
     detail: "No pass exists with this ID. Check the code and try again.",
   },
@@ -64,7 +70,7 @@ export default async function VerifyPage({
   params: Promise<{ code: string }>;
 }) {
   const { code } = await params;
-  const result = await verifyByPublicCode(decodeURIComponent(code));
+  const result = await verifyByPublicCode(code);
   const ui = STATUS_UI[result.status] ?? STATUS_UI.not_found;
   const timezone = result.community_timezone ?? "America/New_York";
 
@@ -75,14 +81,16 @@ export default async function VerifyPage({
         <p className="text-sm font-semibold uppercase tracking-widest opacity-80">
           Parking pass status
         </p>
-        <h1 className="mt-2 text-5xl font-black tracking-tight sm:text-6xl">
-          {ui.label}
+        <h1 className="mt-2 text-[clamp(1.65rem,9vw,3rem)] font-black tracking-tight sm:text-6xl">
+          {result.is_test ? "TEST · " : ""}{ui.label}
         </h1>
         <p className="mx-auto mt-3 max-w-sm text-sm opacity-90">{ui.detail}</p>
       </div>
 
       <main className="mx-auto w-full max-w-md flex-1 px-4 py-8">
-        {result.status !== "not_found" ? (
+        {result.status === "unavailable" ? (
+          <a className="block rounded-lg bg-brand-600 p-3 text-center font-semibold text-white" href={"/verify/"+encodeURIComponent(code)}>Retry verification</a>
+        ) : result.status !== "not_found" ? (
           <div className="space-y-4">
             {result.recently_verified && (
               <div className="rounded-xl bg-amber-50 p-4 text-sm font-medium text-amber-900 ring-1 ring-amber-200">
@@ -91,6 +99,8 @@ export default async function VerifyPage({
               </div>
             )}
             <div className="space-y-4 rounded-xl bg-white p-5 shadow-sm ring-1 ring-gray-200">
+              {result.event_name && <Row label="Event" value={result.event_name} />}
+              {result.lot && <Row label="Lot" value={result.lot} />}
               <Row label="Community" value={result.community_name ?? "—"} />
               <Row
                 label="Vehicle plate"
@@ -118,14 +128,14 @@ export default async function VerifyPage({
             </div>
           </div>
         ) : (
-          <ManualCodeEntry initialValue={decodeURIComponent(code)} />
+          <ManualCodeEntry initialValue={code} />
         )}
 
-        <p className="mt-8 text-center text-xs text-gray-400">
+        {result.status !== "unavailable" && <p className="mt-8 text-center text-xs text-gray-600">
           Status reflects the live system record, including revocations.
           <br />
           Times shown in {timezone}.
-        </p>
+        </p>}
       </main>
     </div>
   );

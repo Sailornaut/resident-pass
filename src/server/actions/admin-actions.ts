@@ -39,6 +39,7 @@ export async function revokePassAction(
     return { ok: false, message: result.error };
   }
 
+  revalidatePath("/platform", "layout");
   revalidatePath("/admin/passes");
   revalidatePath(`/admin/passes/${parsed.data.pass_id}`);
   return { ok: true, message: "Pass revoked. Verification now shows REVOKED." };

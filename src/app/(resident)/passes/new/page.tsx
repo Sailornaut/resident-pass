@@ -27,7 +27,7 @@ export default async function RequestPassPage() {
   )!;
 
   const [{ data: units }, { data: rules }, { data: allowanceGrants }] = await Promise.all([
-    supabase.from("units").select("*").in("id", unitIds),
+    supabase.from("units").select("*,communities(name,timezone)").in("id", unitIds).eq("status","active"),
     supabase
       .from("parking_rule_sets")
       .select("*")
@@ -41,6 +41,7 @@ export default async function RequestPassPage() {
       .gt("expires_at", new Date().toISOString()),
   ]);
 
+  if (!units?.length) return <EmptyState title="No active unit" description="Contact your property manager to confirm your unit." />;
   const r = rules as ParkingRuleSet | null;
   const monthlyAllowanceBonus = (allowanceGrants ?? []).reduce(
     (total, grant) => total + grant.additional_passes,

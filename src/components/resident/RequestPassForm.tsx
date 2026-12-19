@@ -14,14 +14,14 @@ export function RequestPassForm({
   units,
   rules,
 }: {
-  units: Unit[];
+  units: (Unit & { communities?: {name:string;timezone:string} })[];
   rules: ParkingRuleSet | null;
 }) {
   const [state, formAction, pending] = useActionState(createPassAction, initialState);
   const [values, setValues] = useState(() => ({
     unit_id: state.values?.unit_id ?? units[0]?.id ?? "",
     plate: state.values?.plate ?? "",
-    plate_state: state.values?.plate_state ?? PLATE_STATES[0],
+    plate_state: state.values?.plate_state ?? "",
     valid_from: state.values?.valid_from ?? "",
     valid_until: state.values?.valid_until ?? "",
     guest_name: state.values?.guest_name ?? "",
@@ -33,13 +33,14 @@ export function RequestPassForm({
     setValues({
       unit_id: state.values.unit_id ?? units[0]?.id ?? "",
       plate: state.values.plate ?? "",
-      plate_state: state.values.plate_state ?? PLATE_STATES[0],
+      plate_state: state.values.plate_state ?? "",
       valid_from: state.values.valid_from ?? "",
       valid_until: state.values.valid_until ?? "",
       guest_name: state.values.guest_name ?? "",
       note: state.values.note ?? "",
     });
   }, [state.values, units]);
+  const property = units.find(u => u.id === values.unit_id)?.communities;
   const constraints = rules
     ? getPassDateConstraints(
         values.valid_from,
@@ -91,7 +92,7 @@ export function RequestPassForm({
           >
             {units.map((u) => (
               <option key={u.id} value={u.id}>
-                Unit {u.unit_label}
+                {u.communities?.name} · Unit {u.unit_label}
               </option>
             ))}
           </select>
@@ -137,6 +138,7 @@ export function RequestPassForm({
             onChange={(event) => updateValue("plate_state", event.target.value)}
             required
           >
+            <option value="" disabled>Choose state</option>
             {PLATE_STATES.map((s) => (
               <option key={s} value={s}>
                 {s}
@@ -146,6 +148,7 @@ export function RequestPassForm({
         </FormField>
       </div>
 
+      {property && <p className="text-sm font-medium text-slate-700">Parking times use {property.timezone.replaceAll("_"," ")}.</p>}
       <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
         <FormField
           label="Valid from"

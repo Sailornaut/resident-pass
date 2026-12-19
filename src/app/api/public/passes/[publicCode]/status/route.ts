@@ -45,6 +45,7 @@ export async function GET(
   const result = await verifyByPublicCode(publicCode);
 
   return NextResponse.json(result, {
+    status: result.status === "unavailable" ? 503 : 200,
     headers: { "Cache-Control": "no-store" },
   });
 }

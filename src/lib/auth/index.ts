@@ -50,6 +50,8 @@ export async function getAuthorizedContext(): Promise<
       .eq("status", "active"),
   ]);
 
+  if (profile && profile.status !== "active") return null;
+
   return {
     userId: sessionUser.id,
     memberships: (memberships ?? []) as Membership[],

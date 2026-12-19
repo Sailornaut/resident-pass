@@ -36,7 +36,7 @@ export async function createAccessRequestAction(
     .from("communities")
     .select("id, name")
     .eq("id", parsed.data.community_id)
-    .eq("status", "active")
+    .eq("status", "active").eq("site_type","community").eq("is_test",false)
     .maybeSingle();
 
   if (communityError || !community) {

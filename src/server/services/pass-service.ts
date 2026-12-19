@@ -44,20 +44,21 @@ export async function issuePass(
     .eq("id", input.unit_id)
     .single();
 
-  if (!unit) return { ok: false, error: "Unit not found." };
+  if (!unit || unit.status !== "active" || !authorizedUnitIds(ctx).includes(input.unit_id)) return { ok: false, error: "Unit not found." };
 
   const community = (unit as { communities: Community }).communities;
   const communityId = community.id;
 
+  const admin = createAdminSupabase();
   // Load rules + current pass state for evaluation
   const now = new Date();
   const thirtyDaysAgo = new Date(Date.now() - 30 * DAY_MS).toISOString();
 
   const [
     { data: rules },
-    { data: unitPasses },
-    { data: monthlyPasses },
-    { data: allowanceGrants },
+    { data: unitPasses, error: currentError },
+    { count: monthlyCount, error: monthlyError },
+    { data: allowanceGrants, error: grantsError },
   ] =
     await Promise.all([
       supabase
@@ -65,14 +66,14 @@ export async function issuePass(
         .select("*")
         .eq("community_id", communityId)
         .single(),
-      supabase
+      admin
         .from("parking_passes")
-        .select("*")
-        .eq("unit_id", input.unit_id)
-        .in("status", ["active", "scheduled"]),
-      supabase
+        .select("plate,status,valid_from,valid_until")
+        .eq("unit_id", input.unit_id).eq("community_id",communityId)
+        .in("status", ["active", "scheduled"]).gt("valid_until", now.toISOString()),
+      admin
         .from("parking_passes")
-        .select("id")
+        .select("id", { count: "exact", head: true }).eq("community_id",communityId)
         .eq("unit_id", input.unit_id)
         .gte("created_at", thirtyDaysAgo),
       supabase
@@ -83,6 +84,7 @@ export async function issuePass(
         .gt("expires_at", now.toISOString()),
     ]);
 
+  if (currentError || monthlyError || grantsError) return { ok:false, error:"Could not check parking limits. Please retry." };
   if (!rules) return { ok: false, error: "Community parking rules are not configured." };
 
   const samePlatePasses = ((unitPasses ?? []) as ParkingPass[]).filter(
@@ -105,7 +107,7 @@ export async function issuePass(
       community,
       rules: rules as ParkingRuleSet,
       unitActivePasses: (unitPasses ?? []) as ParkingPass[],
-      monthlyIssuedCount: (monthlyPasses ?? []).length,
+      monthlyIssuedCount: monthlyCount ?? 0,
       monthlyAllowanceBonus,
       samePlatePasses,
     }
@@ -116,7 +118,6 @@ export async function issuePass(
   }
 
   // Generate a unique public code (retry on the rare collision)
-  const admin = createAdminSupabase();
   let publicCode = generatePassCode();
   for (let attempt = 0; attempt < 5; attempt++) {
     const { data: existing } = await admin
@@ -179,8 +180,8 @@ export async function cancelPass(
 
   const p = pass as ParkingPass;
   const ownsPass = p.requester_user_id === ctx.userId;
-  const ownsUnit = authorizedUnitIds(ctx).includes(p.unit_id);
-  if (!ownsPass && !ownsUnit) {
+  const ownsUnit = p.unit_id && authorizedUnitIds(ctx).includes(p.unit_id);
+  if (p.event_id || (!ownsPass && !ownsUnit)) {
     return { ok: false, error: "You may only cancel your own passes." };
   }
 
@@ -269,18 +270,23 @@ export async function verifyByPublicCode(rawCode: string): Promise<VerificationR
   // Use the admin client: the public page has no session, but we control
   // exactly which fields are exposed below.
   const admin = createAdminSupabase();
-  const { data: pass } = await admin
+  const { data: pass, error: lookupError } = await admin
     .from("parking_passes")
-    .select("id, public_code, plate, plate_state, valid_from, valid_until, status, communities(name, timezone)")
+    .select("id, public_code, plate, plate_state, valid_from, valid_until, status, communities(name, timezone, is_test), parking_events(name, lot)")
     .eq("public_code", code)
     .maybeSingle();
 
+  if (lookupError) {
+    console.error("Verification lookup unavailable", lookupError.code);
+    return {status:"unavailable"};
+  }
   if (!pass) {
     return { status: "not_found" };
   }
 
   const p = pass as unknown as ParkingPass & {
-    communities: { name: string; timezone: string };
+    communities: { name: string; timezone: string; is_test:boolean };
+    parking_events: { name: string; lot:string } | null;
   };
   const status = effectiveStatus(p);
   const scanContext = await recordVerificationScan(p.id, status);
@@ -288,6 +294,9 @@ export async function verifyByPublicCode(rawCode: string): Promise<VerificationR
   return {
     status,
     community_name: p.communities?.name,
+    is_test: p.communities?.is_test,
+    event_name: p.parking_events?.name,
+    lot: p.parking_events?.lot,
     community_timezone: p.communities?.timezone,
     plate: p.plate,
     plate_state: p.plate_state,

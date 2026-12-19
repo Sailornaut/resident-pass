@@ -18,10 +18,10 @@ export default async function SignInPage({ searchParams }: SignInPageProps) {
       : "Google sign-in could not be completed. Please try again."
     : undefined;
   const admin = createAdminSupabase();
-  const { data: communities } = await admin
+  const { data: communities, error: lookupError } = await admin
     .from("communities")
     .select("id, name")
-    .eq("status", "active")
+    .eq("status", "active").eq("site_type","community").eq("is_test",false)
     .order("name");
 
   return (
@@ -40,6 +40,7 @@ export default async function SignInPage({ searchParams }: SignInPageProps) {
         </div>
         <AuthForm
           initialError={initialError}
+          lookupFailed={Boolean(lookupError)}
           communities={(communities ?? []) as Array<Pick<Community, "id" | "name">>}
         />
         <p className="text-center text-xs text-gray-400">

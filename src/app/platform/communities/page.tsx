@@ -1,58 +1,51 @@
-/**
- * Platform administration — internal-only, visually minimal by design.
- * Lists all communities; creation is handled via the seed script or
- * direct DB access for MVP, with a form arriving in pilot hardening.
- */
+import { requireOwner } from "@/server/services/platform";
+import { Portfolio } from "@/components/platform/Portfolio";
+import type { Site, ParkingEvent } from "@/lib/platform";
 
-import { redirect } from "next/navigation";
-import { requireAuthorizedContext } from "@/lib/auth";
-import { isPlatformAdmin } from "@/lib/permissions";
-import { createAdminSupabase } from "@/lib/db/client";
-import type { Community } from "@/lib/db/types";
+export const metadata = { title: "Parking operations" };
 
-export const metadata = { title: "Communities · Platform" };
-
-export default async function PlatformCommunitiesPage() {
-  const ctx = await requireAuthorizedContext();
-  if (!isPlatformAdmin(ctx)) redirect("/dashboard");
-
-  const admin = createAdminSupabase();
-  const { data: communities } = await admin
-    .from("communities")
-    .select("*")
-    .order("created_at");
-
+export default async function CommunitiesPage() {
+  const { db, ctx } = await requireOwner();
+  const now = new Date();
+  const [sites, events, requests, active] = await Promise.all([
+    db
+      .from("communities")
+      .select("id,name,slug,timezone,status,site_type,is_test,units(count)")
+      .order("name"),
+    db
+      .from("parking_events")
+      .select("id,name,lot,community_id,starts_at,ends_at,accepting,capacity,parking_passes(count)")
+      .in("parking_passes.status", ["active", "scheduled"])
+      .order("starts_at", { ascending: false }),
+    db
+      .from("user_access_requests")
+      .select("id", { head: true, count: "exact" })
+      .eq("status", "pending"),
+    db
+      .from("parking_passes")
+      .select("id", { head: true, count: "exact" })
+      .in("status", ["active", "scheduled"])
+      .lte("valid_from", now.toISOString())
+      .gt("valid_until", now.toISOString()),
+  ]);
+  if (sites.error || events.error || requests.error || active.error) {
+    return (
+      <div role="alert" className="op-panel p-6">
+        Could not load parking operations. Refresh to retry. If this continues, check the database
+        connection and migrations.
+      </div>
+    );
+  }
   return (
-    <div className="mx-auto max-w-3xl space-y-6 px-4 py-10">
-      <div>
-        <h1 className="text-xl font-bold text-gray-900">Platform · Communities</h1>
-        <p className="text-sm text-gray-500">
-          Internal tenant administration. Not exposed to residents.
-        </p>
-      </div>
-
-      <div className="overflow-hidden rounded-xl bg-white shadow-sm ring-1 ring-gray-200">
-        <table className="min-w-full divide-y divide-gray-200 text-sm">
-          <thead>
-            <tr className="text-left text-xs font-semibold uppercase tracking-wide text-gray-500">
-              <th className="px-4 py-3">Name</th>
-              <th className="px-4 py-3">Slug</th>
-              <th className="px-4 py-3">Timezone</th>
-              <th className="px-4 py-3">Status</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-gray-100">
-            {((communities ?? []) as Community[]).map((c) => (
-              <tr key={c.id}>
-                <td className="px-4 py-3 font-semibold text-gray-900">{c.name}</td>
-                <td className="px-4 py-3 font-mono text-gray-500">{c.slug}</td>
-                <td className="px-4 py-3 text-gray-500">{c.timezone}</td>
-                <td className="px-4 py-3 capitalize text-gray-500">{c.status}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </div>
+    <Portfolio
+      sites={sites.data as Site[]}
+      events={events.data as ParkingEvent[]}
+      requests={requests.count ?? 0}
+      active={active.count ?? 0}
+      now={now.getTime()}
+      managed={ctx.memberships
+        .filter((m) => m.role === "platform_admin" || m.role === "admin")
+        .map((m) => m.community_id)}
+    />
   );
 }

@@ -44,7 +44,7 @@ export default async function ResidentLayout({
     const { data: communities } = await admin
       .from("communities")
       .select("id, name")
-      .eq("status", "active")
+      .eq("status", "active").eq("site_type","community").eq("is_test",false)
       .order("name");
     const hasPendingRequest = (pendingRequests?.length ?? 0) > 0;
 

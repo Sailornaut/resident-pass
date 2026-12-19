@@ -23,6 +23,8 @@ export function AccessRequestForm({
     initialState
   );
 
+  if (!communities.length) return <p role="status" className="text-sm text-slate-700">No communities are accepting requests right now. Contact your property manager for an invitation.</p>;
+
   if (state.ok) {
     return <FormSuccess message={state.message} />;
   }

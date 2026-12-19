@@ -29,7 +29,7 @@ export default async function PrintPassPage({
 
   const p = pass as ParkingPass & { communities: Community };
   const status = effectiveStatus(p);
-  const printable = status !== "revoked" && status !== "cancelled";
+  const printable = status === "active" || status === "not_yet_valid";
   const qrDataUrl = await generateQrDataUrl(p.public_code);
 
   return (
@@ -45,17 +45,17 @@ export default async function PrintPassPage({
       </div>
 
       {!printable && (
-        <div className="no-print rounded-lg bg-gray-100 px-4 py-3 text-center text-sm font-medium text-gray-700">
+        <div className="rounded-lg bg-gray-100 px-4 py-3 text-center text-sm font-medium text-gray-700">
           This pass is {status}. Printing and saving are no longer available.
         </div>
       )}
 
-      <PrintablePass
+      {printable && <PrintablePass
         pass={p}
         communityName={p.communities?.name ?? "Community"}
         timezone={p.communities?.timezone ?? "America/New_York"}
         qrDataUrl={qrDataUrl}
-      />
+      />}
 
       {printable && (
         <p className="no-print text-center text-xs text-gray-400">

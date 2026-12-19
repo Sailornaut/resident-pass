@@ -32,11 +32,11 @@ export function RevokePassForm({ passId }: { passId: string }) {
         Revoking immediately invalidates this pass. Verification will show REVOKED.
       </p>
       <div>
-        <label htmlFor="reason" className="block text-sm font-medium text-red-900">
+        <label htmlFor={"reason-"+passId} className="block text-sm font-medium text-red-900">
           Reason (optional, recorded in the audit log)
         </label>
         <input
-          id="reason"
+          id={"reason-"+passId}
           name="reason"
           type="text"
           maxLength={300}
