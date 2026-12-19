@@ -27,7 +27,9 @@
     "zod": "^4.6.7"
   },
   "overrides": {
-    "next": { "postcss": "8.5.26" }
+    "next": {
+      "postcss": "8.5.26"
+    }
   },
   "devDependencies": {
     "@playwright/test": "^1.62.1",
@@ -44,6 +46,6 @@
     "tailwindcss": "^4.1.0",
     "tsx": "^4.19.0",
     "typescript": "^5.8.0",
-    "vitest": "^3.1.0"
+    "vitest": "^5.1.2"
   }
 }
