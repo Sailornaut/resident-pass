@@ -22,6 +22,9 @@ export async function middleware(request: NextRequest) {
     if (canonicalUrl) return NextResponse.redirect(canonicalUrl, 308);
   }
 
+  // The hospital demo is intentionally isolated: no session or database access.
+  if (pathname === "/demo/hospital") return NextResponse.next();
+
   let response = NextResponse.next({ request });
 
   const supabase = createServerClient(
