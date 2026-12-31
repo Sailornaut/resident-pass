@@ -13,6 +13,18 @@ const PUBLIC_PREFIXES = ["/verify", "/auth", "/api/public", "/_next", "/favicon"
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
+  // Preview branch is a self-contained sales demo, not a second production app.
+  // Do not refresh a session, use production credentials, or expose other app routes.
+  if (process.env.VERCEL_GIT_COMMIT_REF === "demo/hospital-plate-passes" ||
+      process.env.RESIDENTPASS_HOSPITAL_DEMO === "1") {
+    if (pathname === "/demo/hospital") return NextResponse.next();
+    if (pathname.startsWith("/_next/")) return NextResponse.next();
+    const demo = request.nextUrl.clone();
+    demo.pathname = "/demo/hospital";
+    demo.search = "";
+    return NextResponse.redirect(demo, 307);
+  }
+
   // OAuth PKCE cookies are host-scoped. Force production traffic onto the
   // configured public origin before authentication begins so callbacks and
   // invitation links cannot strand sessions on a Vercel deployment hostname.

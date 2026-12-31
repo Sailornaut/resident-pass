@@ -37,8 +37,7 @@ plate lookup, persistent permit types/areas, audit storage and approved access
 control before connecting any real data or equipment.
 
 Deploy this branch separately as a Vercel Preview (do not merge it to main for
-the sales demo). The existing application's other pages still expect its normal
-Supabase build-time configuration, but the demo route does not contact Supabase.
+the sales demo). The preview branch redirects other app routes to the hospital demo, so it can build and run without Supabase credentials. Set RESIDENTPASS_HOSPITAL_DEMO=1 locally to mimic the preview routing.
 
 For a browser smoke test, run a local server on port 3100 and execute
 `node scripts/hospital-demo-smoke.mjs` (set DEMO_URL for another origin).

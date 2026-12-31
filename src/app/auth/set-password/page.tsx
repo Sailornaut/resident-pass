@@ -1,5 +1,8 @@
 import { SetPasswordForm } from "@/components/resident/SetPasswordForm";
 
+// Account setup requires a live Supabase session; never prerender it at build time.
+export const dynamic = "force-dynamic";
+
 export const metadata = { title: "Set Password" };
 
 export default function SetPasswordPage() {
